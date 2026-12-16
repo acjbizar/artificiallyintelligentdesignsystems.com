@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#000000">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:creator" content="@ACJ">
-    <meta name="viewport" content="initial-scale=1.0,user-scalable=no,width=device-width">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta property="fb:admins" content="509248955">
     <meta property="og:description" content="The Internet artwork with the unfortunate abbreviation. By Alexander Christiaan Jacob. Based on his final project at the Royal Academy of Art, The Hague, for the study Graphic &amp; Typographic Design (2006). Net version 2012.">
     <meta property="og:image" content="https://artificiallyintelligentdesignsystems.com/apple-touch-icon-precomposed.png">
@@ -26,16 +26,23 @@
     <link rel="manifest" href="https://artificiallyintelligentdesignsystems.com/manifest.webmanifest">
     <link rel="shortlink" href="http://aids.acjs.net/">
     <style>
-        *{border:0;margin:0;outline:0;padding:0;text-decoration:none}
-        body,canvas,html{background:black;display:block;height:100%;overflow:hidden;user-select:none;width:100%}
+        html,body{background:#000;height:100%;margin:0;overflow:hidden}
+        #artwork{appearance:none;-webkit-appearance:none;background:#000;border:0;bottom:0;color:#fff;cursor:pointer;display:block;height:100%;left:0;margin:0;padding:0;position:fixed;right:0;top:0;width:100%;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+        #content{background:#000;display:block;height:100%;width:100%}
+        #artwork::-moz-focus-inner{border:0;padding:0}
+        #artwork:focus{outline:2px solid #fff;outline-offset:-4px}
+        #artwork:focus::after{border:2px solid #000;bottom:2px;content:"";left:2px;pointer-events:none;position:absolute;right:2px;top:2px}
+        #artwork:focus:not(:focus-visible){outline:none}
+        #artwork:focus:not(:focus-visible)::after{display:none}
+        #status,noscript{color:#fff;font:1rem sans-serif;left:1em;position:absolute;right:1em;text-align:center;top:1em}
     </style>
     <script type="application/ld+json">
         {
-            "@context": "http://schema.org",
+            "@context": "https://schema.org",
             "@type": "VisualArtwork",
             "name": "Artificially Intelligent Design Systems",
             "image": "https://artificiallyintelligentdesignsystems.com/apple-touch-icon-precomposed.png",
-            "description": "The Internet artwork with the unfortunate abbreviation. By Alexander Christiaan Jacob. Based on his final project at the Royal Academy of Art, The Hague, for the study Graphic &amp; Typographic Design (2006). Net version 2012.",
+            "description": "The Internet artwork with the unfortunate abbreviation. By Alexander Christiaan Jacob. Based on his final project at the Royal Academy of Art, The Hague, for the study Graphic & Typographic Design (2006). Net version 2012.",
             "url": "https://artificiallyintelligentdesignsystems.com/",
             "creator": [
                 {
@@ -46,26 +53,21 @@
             ],
             "artform": "website",
             "accessModeSufficient": "visual",
-            "interactivityType": "mixed"
+            "interactivityType": "mixed",
+            "dateCreated": "2012"
         }
     </script>
 </head>
 <body>
-<canvas id="content" role="main">Requires <code>html:canvas</code> support.</canvas>
-<noscript>
-    <p>Requires <i>JavaScript</i> support.</p>
-</noscript>
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-6227584-61"></script>
+<button id="artwork" type="button" aria-label="Pause artwork" disabled>
+    <canvas id="content" aria-hidden="true">Requires Canvas support.</canvas>
+    <span id="status" role="status"></span>
+</button>
+<noscript>Requires JavaScript support.</noscript>
 <script>
-    "use strict";
+"use strict";
 
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'UA-6227584-61');
-
-    function rr(){
+function rr(){
         return Math.round(Math.random());
     }
 
@@ -146,52 +148,51 @@
     var height;
     var c; // context
 
-    /*
-    window.requestAnimFrame = (function(callback){
-        return window.requestAnimationFrame ||
-        window.webkitRequestAnimationFrame ||
-        window.mozRequestAnimationFrame ||
-        window.oRequestAnimationFrame ||
-        window.msRequestAnimationFrame ||
-        function(callback){
-            window.setTimeout(callback, 1000 / 2);
-        };
-    })();
-    */
+    var canvas = document.getElementById("content");
+    var control = document.getElementById("artwork");
+    var status = document.getElementById("status");
+    var pending = null;
+    var paused = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var pixelRatio = 1;
 
-    window.requestAnimFrame = (function(callback){
-        return function(callback){
-            window.setTimeout(callback, 1000 / 24);
-        };
-    })();
-
-    window.onload = function(){
-        var canvas = document.getElementById('content');
-        c = canvas.getContext('2d');
-        var body = document.body;
-        var html = document.documentElement;
-        height = Math.max( body.scrollHeight, body.offsetHeight, html.clientHeight, html.scrollHeight, html.offsetHeight );
-        width = Math.max( body.scrollWidth, body.offsetWidth, html.clientWidth, html.scrollWidth, html.offsetWidth );
+    function resize() {
         var scale = window.devicePixelRatio || 1;
-        width *= scale;
-        height *= scale;
-        canvas.width = width;
-        canvas.height = height;
-        //c.scale(scale * 2, scale * 2);
-        canvas.style.width = width/scale + 'px';
-        canvas.style.height = height/scale + 'px';
-        c.fillStyle = '#000000';
-        c.fillRect(0,0,width*scale,height*scale);
-        var date = new Date();
-        var time = date.getTime();
-        animate(canvas, time);
-    };
+        var cssWidth = control.clientWidth || window.innerWidth;
+        var cssHeight = control.clientHeight || window.innerHeight;
+        var nextWidth = Math.max(1, Math.floor(cssWidth * scale));
+        var nextHeight = Math.max(1, Math.floor(cssHeight * scale));
+        if (nextWidth === width && nextHeight === height && scale === pixelRatio) {
+            return;
+        }
 
-    function animate(canvas, lastTime){
-        var date = new Date();
-        var time = date.getTime();
-        var timeDiff = time - lastTime;
-        lastTime = time;
+        // Keep the accumulated picture, canvas transform, and drawing state.
+        // On very old browsers without getTransform, retain the original
+        // backing bitmap rather than silently resetting the artwork.
+        var previous = null;
+        var matrix = null;
+        var fill = c.fillStyle;
+        if (width !== undefined) {
+            if (!c.getTransform || !c.setTransform) { return; }
+            matrix = c.getTransform();
+            previous = document.createElement("canvas");
+            previous.width = canvas.width;
+            previous.height = canvas.height;
+            previous.getContext("2d").drawImage(canvas, 0, 0);
+        }
+
+        canvas.width = width = nextWidth;
+        canvas.height = height = nextHeight;
+        pixelRatio = scale;
+        c.fillStyle = "#000000";
+        c.fillRect(0, 0, width, height);
+        if (previous) {
+            c.drawImage(previous, 0, 0);
+            c.setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+            c.fillStyle = fill;
+        }
+    }
+
+    function drawFrame() {
         selectChar();
         selectprimitive();
         selectColor();
@@ -206,10 +207,60 @@
         blackBoxes();
         drawGekkigheid(10);
         c.translate(1,1);
+    }
 
-        requestAnimFrame(function(){
-            animate(canvas, timeDiff);
-        });
+    function cancel() {
+        if (pending !== null) {
+            window.clearTimeout(pending);
+            pending = null;
+        }
+    }
+
+    function schedule() {
+        if (!paused && !document.hidden && pending === null) {
+            // Preserve the original delay after each completed drawing.
+            pending = window.setTimeout(tick, 1000 / 24);
+        }
+    }
+
+    function tick() {
+        pending = null;
+        if (paused || document.hidden) { return; }
+        drawFrame();
+        schedule();
+    }
+
+    function updateControl() {
+        control.setAttribute("aria-label", paused ? "Resume artwork" : "Pause artwork");
+    }
+
+    function init() {
+        try {
+            c = canvas.getContext && canvas.getContext("2d");
+        } catch (error) {}
+        if (!c) {
+            status.textContent = "Requires Canvas 2D support.";
+            canvas.style.display = "none";
+            return;
+        }
+        resize();
+        control.disabled = false;
+        updateControl();
+        control.onclick = function () {
+            paused = !paused;
+            updateControl();
+            if (paused) { cancel(); } else { schedule(); }
+        };
+        if (window.addEventListener) {
+            window.addEventListener("resize", resize, false);
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden) { cancel(); } else { schedule(); }
+            }, false);
+        } else {
+            window.onresize = resize;
+        }
+        if (!document.hidden) { drawFrame(); }
+        schedule();
     }
 
     var makeCurveArgs = function(points) {
@@ -858,599 +909,23 @@
         drawchar(x004B);
     }
 
+    var digits = [x0030, x0031, x0032, x0033, x0034, x0035, x0036, x0037, x0038, x0039];
+
+    function writeTwoDigits(value) {
+        drawchar(digits[Math.floor(value / 10)]);
+        drawchar(digits[value % 10]);
+    }
+
     function writeHour() {
-        var d = new Date();
-        switch (d.getHours()) {
-            case 1:
-                drawchar(x0030);
-                drawchar(x0031);
-                break;
-            case 2:
-                drawchar(x0030);
-                drawchar(x0032);
-                break;
-            case 3:
-                drawchar(x0030);
-                drawchar(x0033);
-                break;
-            case 4:
-                drawchar(x0030);
-                drawchar(x0034);
-                break;
-            case 5:
-                drawchar(x0030);
-                drawchar(x0035);
-                break;
-            case 6:
-                drawchar(x0030);
-                drawchar(x0036);
-                break;
-            case 7:
-                drawchar(x0030);
-                drawchar(x0037);
-                break;
-            case 8:
-                drawchar(x0030);
-                drawchar(x0038);
-                break;
-            case 9:
-                drawchar(x0030);
-                drawchar(x0039);
-                break;
-            case 10:
-                drawchar(x0031);
-                drawchar(x0030);
-                break;
-            case 11:
-                drawchar(x0031);
-                drawchar(x0031);
-                break;
-            case 12:
-                drawchar(x0031);
-                drawchar(x0032);
-                break;
-            case 13:
-                drawchar(x0031);
-                drawchar(x0033);
-                break;
-            case 14:
-                drawchar(x0031);
-                drawchar(x0034);
-                break;
-            case 15:
-                drawchar(x0031);
-                drawchar(x0035);
-                break;
-            case 16:
-                drawchar(x0031);
-                drawchar(x0036);
-                break;
-            case 17:
-                drawchar(x0031);
-                drawchar(x0037);
-                break;
-            case 18:
-                drawchar(x0031);
-                drawchar(x0038);
-                break;
-            case 19:
-                drawchar(x0031);
-                drawchar(x0039);
-                break;
-            case 20:
-                drawchar(x0032);
-                drawchar(x0030);
-                break;
-            case 21:
-                drawchar(x0032);
-                drawchar(x0031);
-                break;
-            case 22:
-                drawchar(x0032);
-                drawchar(x0032);
-                break;
-            case 23:
-                drawchar(x0032);
-                drawchar(x0033);
-                break;
-            default:
-                drawchar(x0030);
-                drawchar(x0030);
-                break;
-        }
+        writeTwoDigits(new Date().getHours());
     }
 
     function writeMinute() {
-        var d = new Date();
-        switch (d.getMinutes()) {
-            case 1:
-                drawchar(x0030);
-                drawchar(x0031);
-                break;
-            case 2:
-                drawchar(x0030);
-                drawchar(x0032);
-                break;
-            case 3:
-                drawchar(x0030);
-                drawchar(x0033);
-                break;
-            case 4:
-                drawchar(x0030);
-                drawchar(x0034);
-                break;
-            case 5:
-                drawchar(x0030);
-                drawchar(x0035);
-                break;
-            case 6:
-                drawchar(x0030);
-                drawchar(x0036);
-                break;
-            case 7:
-                drawchar(x0030);
-                drawchar(x0037);
-                break;
-            case 8:
-                drawchar(x0030);
-                drawchar(x0038);
-                break;
-            case 9:
-                drawchar(x0030);
-                drawchar(x0039);
-                break;
-            case 10:
-                drawchar(x0031);
-                drawchar(x0030);
-                break;
-            case 11:
-                drawchar(x0031);
-                drawchar(x0031);
-                break;
-            case 12:
-                drawchar(x0031);
-                drawchar(x0032);
-                break;
-            case 13:
-                drawchar(x0031);
-                drawchar(x0033);
-                break;
-            case 14:
-                drawchar(x0031);
-                drawchar(x0034);
-                break;
-            case 15:
-                drawchar(x0031);
-                drawchar(x0035);
-                break;
-            case 16:
-                drawchar(x0031);
-                drawchar(x0036);
-                break;
-            case 17:
-                drawchar(x0031);
-                drawchar(x0037);
-                break;
-            case 18:
-                drawchar(x0031);
-                drawchar(x0038);
-                break;
-            case 19:
-                drawchar(x0031);
-                drawchar(x0039);
-                break;
-            case 20:
-                drawchar(x0032);
-                drawchar(x0030);
-                break;
-            case 21:
-                drawchar(x0032);
-                drawchar(x0031);
-                break;
-            case 22:
-                drawchar(x0032);
-                drawchar(x0032);
-                break;
-            case 23:
-                drawchar(x0032);
-                drawchar(x0033);
-                break;
-            case 24:
-                drawchar(x0032);
-                drawchar(x0034);
-                break;
-            case 25:
-                drawchar(x0032);
-                drawchar(x0035);
-                break;
-            case 26:
-                drawchar(x0032);
-                drawchar(x0036);
-                break;
-            case 27:
-                drawchar(x0032);
-                drawchar(x0037);
-                break;
-            case 28:
-                drawchar(x0032);
-                drawchar(x0038);
-                break;
-            case 29:
-                drawchar(x0032);
-                drawchar(x0039);
-                break;
-            case 30:
-                drawchar(x0033);
-                drawchar(x0030);
-                break;
-            case 31:
-                drawchar(x0033);
-                drawchar(x0031);
-                break;
-            case 32:
-                drawchar(x0033);
-                drawchar(x0032);
-                break;
-            case 33:
-                drawchar(x0033);
-                drawchar(x0033);
-                break;
-            case 34:
-                drawchar(x0033);
-                drawchar(x0034);
-                break;
-            case 35:
-                drawchar(x0033);
-                drawchar(x0035);
-                break;
-            case 36:
-                drawchar(x0033);
-                drawchar(x0036);
-                break;
-            case 37:
-                drawchar(x0033);
-                drawchar(x0037);
-                break;
-            case 38:
-                drawchar(x0033);
-                drawchar(x0038);
-                break;
-            case 39:
-                drawchar(x0033);
-                drawchar(x0039);
-                break;
-            case 40:
-                drawchar(x0034);
-                drawchar(x0030);
-                break;
-            case 41:
-                drawchar(x0034);
-                drawchar(x0031);
-                break;
-            case 42:
-                drawchar(x0034);
-                drawchar(x0032);
-                break;
-            case 43:
-                drawchar(x0034);
-                drawchar(x0033);
-                break;
-            case 44:
-                drawchar(x0034);
-                drawchar(x0034);
-                break;
-            case 45:
-                drawchar(x0034);
-                drawchar(x0035);
-                break;
-            case 46:
-                drawchar(x0034);
-                drawchar(x0036);
-                break;
-            case 47:
-                drawchar(x0034);
-                drawchar(x0037);
-                break;
-            case 48:
-                drawchar(x0034);
-                drawchar(x0038);
-                break;
-            case 49:
-                drawchar(x0034);
-                drawchar(x0039);
-                break;
-            case 50:
-                drawchar(x0035);
-                drawchar(x0030);
-                break;
-            case 51:
-                drawchar(x0035);
-                drawchar(x0031);
-                break;
-            case 52:
-                drawchar(x0035);
-                drawchar(x0032);
-                break;
-            case 53:
-                drawchar(x0035);
-                drawchar(x0033);
-                break;
-            case 54:
-                drawchar(x0035);
-                drawchar(x0034);
-                break;
-            case 55:
-                drawchar(x0035);
-                drawchar(x0035);
-                break;
-            case 56:
-                drawchar(x0035);
-                drawchar(x0036);
-                break;
-            case 57:
-                drawchar(x0035);
-                drawchar(x0037);
-                break;
-            case 58:
-                drawchar(x0035);
-                drawchar(x0038);
-                break;
-            case 59:
-                drawchar(x0035);
-                drawchar(x0039);
-                break;
-            default:
-                drawchar(x0030);
-                drawchar(x0030);
-                break;
-        }
+        writeTwoDigits(new Date().getMinutes());
     }
 
-
     function writeSecond() {
-        var d = new Date();
-        switch (d.getSeconds()) {
-            case 1:
-                drawchar(x0030);
-                drawchar(x0031);
-                break;
-            case 2:
-                drawchar(x0030);
-                drawchar(x0032);
-                break;
-            case 3:
-                drawchar(x0030);
-                drawchar(x0033);
-                break;
-            case 4:
-                drawchar(x0030);
-                drawchar(x0034);
-                break;
-            case 5:
-                drawchar(x0030);
-                drawchar(x0035);
-                break;
-            case 6:
-                drawchar(x0030);
-                drawchar(x0036);
-                break;
-            case 7:
-                drawchar(x0030);
-                drawchar(x0037);
-                break;
-            case 8:
-                drawchar(x0030);
-                drawchar(x0038);
-                break;
-            case 9:
-                drawchar(x0030);
-                drawchar(x0039);
-                break;
-            case 10:
-                drawchar(x0031);
-                drawchar(x0030);
-                break;
-            case 11:
-                drawchar(x0031);
-                drawchar(x0031);
-                break;
-            case 12:
-                drawchar(x0031);
-                drawchar(x0032);
-                break;
-            case 13:
-                drawchar(x0031);
-                drawchar(x0033);
-                break;
-            case 14:
-                drawchar(x0031);
-                drawchar(x0034);
-                break;
-            case 15:
-                drawchar(x0031);
-                drawchar(x0035);
-                break;
-            case 16:
-                drawchar(x0031);
-                drawchar(x0036);
-                break;
-            case 17:
-                drawchar(x0031);
-                drawchar(x0037);
-                break;
-            case 18:
-                drawchar(x0031);
-                drawchar(x0038);
-                break;
-            case 19:
-                drawchar(x0031);
-                drawchar(x0039);
-                break;
-            case 20:
-                drawchar(x0032);
-                drawchar(x0030);
-                break;
-            case 21:
-                drawchar(x0032);
-                drawchar(x0031);
-                break;
-            case 22:
-                drawchar(x0032);
-                drawchar(x0032);
-                break;
-            case 23:
-                drawchar(x0032);
-                drawchar(x0033);
-                break;
-            case 24:
-                drawchar(x0032);
-                drawchar(x0034);
-                break;
-            case 25:
-                drawchar(x0032);
-                drawchar(x0035);
-                break;
-            case 26:
-                drawchar(x0032);
-                drawchar(x0036);
-                break;
-            case 27:
-                drawchar(x0032);
-                drawchar(x0037);
-                break;
-            case 28:
-                drawchar(x0032);
-                drawchar(x0038);
-                break;
-            case 29:
-                drawchar(x0032);
-                drawchar(x0039);
-                break;
-            case 30:
-                drawchar(x0033);
-                drawchar(x0030);
-                break;
-            case 31:
-                drawchar(x0033);
-                drawchar(x0031);
-                break;
-            case 32:
-                drawchar(x0033);
-                drawchar(x0032);
-                break;
-            case 33:
-                drawchar(x0033);
-                drawchar(x0033);
-                break;
-            case 34:
-                drawchar(x0033);
-                drawchar(x0034);
-                break;
-            case 35:
-                drawchar(x0033);
-                drawchar(x0035);
-                break;
-            case 36:
-                drawchar(x0033);
-                drawchar(x0036);
-                break;
-            case 37:
-                drawchar(x0033);
-                drawchar(x0037);
-                break;
-            case 38:
-                drawchar(x0033);
-                drawchar(x0038);
-                break;
-            case 39:
-                drawchar(x0033);
-                drawchar(x0039);
-                break;
-            case 40:
-                drawchar(x0034);
-                drawchar(x0030);
-                break;
-            case 41:
-                drawchar(x0034);
-                drawchar(x0031);
-                break;
-            case 42:
-                drawchar(x0034);
-                drawchar(x0032);
-                break;
-            case 43:
-                drawchar(x0034);
-                drawchar(x0033);
-                break;
-            case 44:
-                drawchar(x0034);
-                drawchar(x0034);
-                break;
-            case 45:
-                drawchar(x0034);
-                drawchar(x0035);
-                break;
-            case 46:
-                drawchar(x0034);
-                drawchar(x0036);
-                break;
-            case 47:
-                drawchar(x0034);
-                drawchar(x0037);
-                break;
-            case 48:
-                drawchar(x0034);
-                drawchar(x0038);
-                break;
-            case 49:
-                drawchar(x0034);
-                drawchar(x0039);
-                break;
-            case 50:
-                drawchar(x0035);
-                drawchar(x0030);
-                break;
-            case 51:
-                drawchar(x0035);
-                drawchar(x0031);
-                break;
-            case 52:
-                drawchar(x0035);
-                drawchar(x0032);
-                break;
-            case 53:
-                drawchar(x0035);
-                drawchar(x0033);
-                break;
-            case 54:
-                drawchar(x0035);
-                drawchar(x0034);
-                break;
-            case 55:
-                drawchar(x0035);
-                drawchar(x0035);
-                break;
-            case 56:
-                drawchar(x0035);
-                drawchar(x0036);
-                break;
-            case 57:
-                drawchar(x0035);
-                drawchar(x0037);
-                break;
-            case 58:
-                drawchar(x0035);
-                drawchar(x0038);
-                break;
-            case 59:
-                drawchar(x0035);
-                drawchar(x0039);
-                break;
-            default:
-                drawchar(x0030);
-                drawchar(x0030);
-                break;
-        }
+        writeTwoDigits(new Date().getSeconds());
     }
 
     function writeTime() {
@@ -1484,6 +959,8 @@
         else {
         }
     }
+
+    init();
 
 </script>
 </body>
